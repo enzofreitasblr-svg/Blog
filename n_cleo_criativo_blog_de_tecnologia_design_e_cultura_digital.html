@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Núcleo Criativo — Tecnologia, Design & Cultura Digital</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Newsreader (Serif editorial) & Plus Jakarta Sans (Sans-serif limpa) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons para ícones editoriais limpos -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Newsreader"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        paper: '#FAF8F5',
+                        paperCard: '#FFFFFF',
+                        ink: '#18181B',
+                        inkMuted: '#52525B',
+                        terracotta: '#C85A32',
+                        terracottaDark: '#A84623',
+                        indigoAccent: '#3730A3',
+                        borderSubtle: '#E6E2DC'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base e ajustes tipográficos editoriais */
+        body {
+            background-color: #FAF8F5;
+            color: #18181B;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Animação suave de entrada */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-up {
+            animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Estilização da barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF8F5;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6D1C9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #A8A29E;
+        }
+
+        /* Formatação de leitura do artigo */
+        .article-body p {
+            margin-bottom: 1.5rem;
+            line-height: 1.85;
+            font-size: 1.125rem;
+            color: #27272A;
+        }
+        .article-body h3 {
+            font-family: 'Newsreader', serif;
+            font-size: 1.65rem;
+            font-weight: 600;
+            color: #18181B;
+            margin-top: 2.25rem;
+            margin-bottom: 0.85rem;
+            line-height: 1.3;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-terracotta/20 selection:text-terracottaDark">
+
+    <!-- Notificação Toast Flutuante -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal de Confirmação Personalizado (Substitui confirm() nativo) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/50 backdrop-blur-xs p-4">
+        <div class="bg-paperCard border border-borderSubtle rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-up">
+            <div class="flex items-center gap-3 text-terracotta mb-3">
+                <i class="ph-fill ph-warning-circle text-2xl"></i>
+                <h3 class="font-serif text-xl font-bold text-ink">Excluir Publicação</h3>
+            </div>
+            <p class="text-inkMuted text-sm leading-relaxed mb-6">
+                Tem certeza que deseja excluir este artigo permanentemente? Esta ação removerá o conteúdo do banco de dados e não poderá ser desfeita.
+            </p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="cancel-delete-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-inkMuted hover:bg-stone-100 transition">
+                    Cancelar
+                </button>
+                <button id="confirm-delete-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition shadow-xs">
+                    Sim, Excluir Artigo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cabeçalho Editorial -->
+    <header class="sticky top-0 z-40 bg-paper/90 backdrop-blur-md border-b border-borderSubtle">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Identidade Visual / Logotipo -->
+                <button onclick="navigateTo('feed')" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center font-serif font-bold text-xl tracking-tighter group-hover:bg-terracotta transition-colors duration-300 shadow-xs">
+                        NC.
+                    </div>
+                    <div>
+                        <span class="font-serif text-2xl font-bold tracking-tight text-ink block leading-none">
+                            Núcleo Criativo
+                        </span>
+                        <span class="text-[11px] uppercase tracking-widest text-inkMuted font-medium block mt-1">
+                            Tech • Design • Cultura
+                        </span>
+                    </div>
+                </button>
+
+                <!-- Navegação Principal -->
+                <nav class="flex items-center gap-2 sm:gap-3">
+                    <button id="nav-feed-btn" onclick="navigateTo('feed')" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-ink text-paper">
+                        <i class="ph ph-newspaper text-lg"></i>
+                        <span class="hidden sm:inline">Início</span>
+                    </button>
+                    <button id="nav-create-btn" onclick="navigateTo('create')" class="px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-terracotta text-white hover:bg-terracottaDark shadow-xs">
+                        <i class="ph ph-pen-nib text-lg"></i>
+                        <span>Nova Publicação</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra de Categorias & Busca (Exibida no Feed) -->
+    <div id="filter-bar" class="border-b border-borderSubtle bg-paperCard/60">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <!-- Filtros de Categoria -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar" id="category-filters">
+                    <button data-category="Todos" class="cat-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ink text-paper transition whitespace-nowrap">
+                        Todos
+                    </button>
+                    <button data-category="Artigo" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-inkMuted hover:bg-stone-200/70 transition whitespace-nowrap">
+                        Artigos
+                    </button>
+                    <button data-category="Tutorial" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-inkMuted hover:bg-stone-200/70 transition whitespace-nowrap">
+                        Tutoriais
+                    </button>
+                    <button data-category="Notícia" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-inkMuted hover:bg-stone-200/70 transition whitespace-nowrap">
+                        Notícias
+                    </button>
+                    <button data-category="Dica" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-inkMuted hover:bg-stone-200/70 transition whitespace-nowrap">
+                        Dicas
+                    </button>
+                </div>
+
+                <!-- Barra de Busca em Tempo Real -->
+                <div class="relative w-full md:w-72">
+                    <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-inkMuted text-base"></i>
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Buscar artigos, temas..."
+                        class="w-full pl-10 pr-8 py-2 bg-paper border border-borderSubtle rounded-xl text-sm text-ink placeholder:text-inkMuted/70 focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition"
+                    >
+                    <button id="clear-search-btn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-inkMuted hover:text-ink">
+                        <i class="ph-fill ph-x-circle"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Área Principal Dinâmica -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        <!-- Indicador de Carregamento -->
+        <div id="loading-state" class="flex flex-col items-center justify-center py-20 text-center">
+            <div class="w-10 h-10 border-3 border-terracotta/30 border-t-terracotta rounded-full animate-spin mb-4"></div>
+            <p class="font-serif text-lg text-inkMuted">Carregando edição do Núcleo Criativo...</p>
+        </div>
+
+        <!-- VIEW 1: FEED DO BLOG -->
+        <section id="view-feed" class="hidden space-y-12 animate-fade-up">
+            <!-- Status da Sincronização -->
+            <div class="flex items-center justify-between text-xs text-inkMuted border-b border-borderSubtle pb-3">
+                <span id="results-count" class="font-medium">Exibindo publicações recentes</span>
+                <span id="db-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Sincronizado em Tempo Real
+                </span>
+            </div>
+
+            <!-- Destaque Principal (Hero Post) -->
+            <div id="featured-post-container"></div>
+
+            <!-- Grade de Artigos Secundários -->
+            <div>
+                <div class="flex items-center justify-between mb-6">
+                    <h2 id="grid-heading" class="font-serif text-2xl font-bold text-ink">Últimas Publicações</h2>
+                    <div class="h-px bg-borderSubtle flex-grow ml-4"></div>
+                </div>
+                <div id="posts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+            </div>
+
+            <!-- Estado Vazio (Quando busca não retorna resultados) -->
+            <div id="empty-state" class="hidden text-center py-16 bg-paperCard rounded-3xl border border-borderSubtle p-8">
+                <div class="w-14 h-14 rounded-2xl bg-stone-100 text-inkMuted flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="ph ph-article"></i>
+                </div>
+                <h3 class="font-serif text-2xl font-bold text-ink mb-2">Nenhum artigo encontrado</h3>
+                <p class="text-inkMuted text-sm max-w-md mx-auto mb-6">
+                    Não encontramos publicações com os filtros atuais. Tente buscar por outro termo ou crie uma nova publicação agora mesmo.
+                </p>
+                <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-ink text-paper text-sm font-semibold hover:bg-terracotta transition">
+                    Limpar Filtros
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW 2: LEITURA DO ARTIGO COMPLETO -->
+        <article id="view-article" class="hidden max-w-3xl mx-auto animate-fade-up">
+            <!-- Barra Superior de Navegação do Artigo -->
+            <div class="flex items-center justify-between mb-8">
+                <button onclick="navigateTo('feed')" class="inline-flex items-center gap-2 text-sm font-semibold text-inkMuted hover:text-ink transition group">
+                    <span class="w-8 h-8 rounded-full bg-paperCard border border-borderSubtle flex items-center justify-center group-hover:border-ink transition">
+                        <i class="ph ph-arrow-left"></i>
+                    </span>
+                    Voltar para o Feed
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <button id="article-like-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-paperCard border border-borderSubtle text-sm font-semibold text-ink hover:border-terracotta hover:text-terracotta transition">
+                        <i class="ph ph-heart text-lg"></i>
+                        <span id="article-like-count">0</span>
+                    </button>
+                    <button id="article-delete-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-paperCard border border-borderSubtle text-sm font-semibold text-red-600 hover:bg-red-50 hover:border-red-200 transition" title="Excluir artigo">
+                        <i class="ph ph-trash text-lg"></i>
+                        <span class="hidden sm:inline">Excluir</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cabeçalho do Artigo -->
+            <header class="mb-8">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <span id="article-category" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-terracotta/10 text-terracotta">
+                        Categoria
+                    </span>
+                    <span class="text-inkMuted text-xs">•</span>
+                    <span id="article-date" class="text-xs font-medium text-inkMuted">Data</span>
+                    <span class="text-inkMuted text-xs">•</span>
+                    <span id="article-read-time" class="text-xs font-medium text-inkMuted flex items-center gap-1">
+                        <i class="ph ph-clock"></i> 5 min de leitura
+                    </span>
+                </div>
+
+                <h1 id="article-title" class="font-serif text-3xl sm:text-5xl font-bold text-ink leading-[1.15] tracking-tight mb-5">
+                    Título do Artigo
+                </h1>
+
+                <p id="article-summary" class="text-lg sm:text-xl text-inkMuted leading-relaxed font-normal mb-6">
+                    Resumo introdutório do artigo.
+                </p>
+
+                <!-- Informações do Autor -->
+                <div class="flex items-center gap-3.5 pt-5 border-t border-borderSubtle">
+                    <div id="article-author-avatar" class="w-11 h-11 rounded-full bg-indigoAccent text-white font-serif font-bold text-lg flex items-center justify-center">
+                        A
+                    </div>
+                    <div>
+                        <p id="article-author" class="text-sm font-bold text-ink">Nome do Autor</p>
+                        <p class="text-xs text-inkMuted">Colunista • Núcleo Criativo</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Imagem de Capa -->
+            <figure class="mb-10 rounded-3xl overflow-hidden border border-borderSubtle bg-stone-200 shadow-sm">
+                <img id="article-image" src="" alt="Capa do artigo" class="w-full max-h-[460px] object-cover">
+            </figure>
+
+            <!-- Corpo do Texto -->
+            <div id="article-content" class="article-body bg-paperCard p-6 sm:p-10 rounded-3xl border border-borderSubtle shadow-xs">
+                <!-- Parágrafos inseridos via JS -->
+            </div>
+
+            <!-- Rodapé do Artigo -->
+            <div class="mt-10 pt-8 border-t border-borderSubtle flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p class="text-sm text-inkMuted">Gostou desta leitura? Compartilhe ou deixe seu apreço.</p>
+                <div class="flex items-center gap-3">
+                    <button onclick="copyArticleLink()" class="px-4 py-2.5 rounded-xl bg-paperCard border border-borderSubtle text-sm font-semibold text-ink hover:bg-stone-100 transition flex items-center gap-2">
+                        <i class="ph ph-share-network text-lg"></i>
+                        Copiar Link
+                    </button>
+                    <button onclick="navigateTo('feed')" class="px-5 py-2.5 rounded-xl bg-ink text-paper text-sm font-semibold hover:bg-terracotta transition">
+                        Explorar Mais Artigos
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <!-- VIEW 3: ÁREA DE CRIAÇÃO DE PUBLICAÇÕES -->
+        <section id="view-create" class="hidden max-w-3xl mx-auto animate-fade-up">
+            <div class="mb-8">
+                <button onclick="navigateTo('feed')" class="inline-flex items-center gap-2 text-sm font-semibold text-inkMuted hover:text-ink transition mb-4">
+                    <i class="ph ph-arrow-left"></i>
+                    Cancelar e voltar ao início
+                </button>
+                <span class="text-xs font-bold uppercase tracking-widest text-terracotta block mb-1">Estúdio Editorial</span>
+                <h1 class="font-serif text-3xl sm:text-4xl font-bold text-ink">Criar Nova Publicação</h1>
+                <p class="text-inkMuted text-sm mt-2">
+                    Compartilhe ideias, tutoriais práticos ou análises sobre tecnologia, design e cultura digital com os leitores do Núcleo Criativo.
+                </p>
+            </div>
+
+            <form id="create-post-form" class="bg-paperCard border border-borderSubtle rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+                <!-- Título -->
+                <div>
+                    <label for="post-title" class="block text-sm font-bold text-ink mb-2">
+                        Título da Publicação <span class="text-terracotta">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="post-title"
+                        required
+                        minlength="5"
+                        placeholder="Ex: Como o Design Minimalista Molda a Web Moderna"
+                        class="w-full px-4 py-3 rounded-xl bg-paper border border-borderSubtle text-ink font-serif text-lg placeholder:font-sans placeholder:text-sm focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition"
+                    >
+                </div>
+
+                <!-- Autor e Categoria -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label for="post-author" class="block text-sm font-bold text-ink mb-2">
+                            Autor(a) <span class="text-terracotta">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="post-author"
+                            required
+                            placeholder="Seu nome completo"
+                            class="w-full px-4 py-3 rounded-xl bg-paper border border-borderSubtle text-sm text-ink focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="post-category" class="block text-sm font-bold text-ink mb-2">
+                            Categoria <span class="text-terracotta">*</span>
+                        </label>
+                        <select
+                            id="post-category"
+                            required
+                            class="w-full px-4 py-3 rounded-xl bg-paper border border-borderSubtle text-sm text-ink focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition"
+                        >
+                            <option value="Artigo">Artigo</option>
+                            <option value="Tutorial">Tutorial</option>
+                            <option value="Notícia">Notícia</option>
+                            <option value="Dica">Dica</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Imagem de Capa + Sugestões Rápidas -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="post-image" class="block text-sm font-bold text-ink">
+                            URL da Imagem de Capa <span class="text-xs font-normal text-inkMuted">(Opcional)</span>
+                        </label>
+                    </div>
+                    <input
+                        type="url"
+                        id="post-image"
+                        placeholder="https://images.unsplash.com/..."
+                        class="w-full px-4 py-3 rounded-xl bg-paper border border-borderSubtle text-sm text-ink focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition"
+                    >
+                    <!-- Botões de Capas Curadas -->
+                    <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-inkMuted">Sugestões rápidas:</span>
+                        <button type="button" onclick="setCoverPreset('https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80')" class="text-xs px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-ink font-medium transition">
+                            Código & Dev
+                        </button>
+                        <button type="button" onclick="setCoverPreset('https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=1200&q=80')" class="text-xs px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-ink font-medium transition">
+                            Design & UI
+                        </button>
+                        <button type="button" onclick="setCoverPreset('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80')" class="text-xs px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-ink font-medium transition">
+                            Hardware & IA
+                        </button>
+                        <button type="button" onclick="setCoverPreset('https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=80')" class="text-xs px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-ink font-medium transition">
+                            Workspace Criativo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resumo -->
+                <div>
+                    <label for="post-summary" class="block text-sm font-bold text-ink mb-2">
+                        Resumo / Subtítulo <span class="text-terracotta">*</span>
+                    </label>
+                    <textarea
+                        id="post-summary"
+                        required
+                        rows="2"
+                        maxlength="240"
+                        placeholder="Uma breve descrição cativante que aparecerá nos cards do blog..."
+                        class="w-full px-4 py-3 rounded-xl bg-paper border border-borderSubtle text-sm text-ink focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition resize-none"
+                    ></textarea>
+                </div>
+
+                <!-- Conteúdo Completo -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="post-content" class="block text-sm font-bold text-ink">
+                            Conteúdo Completo <span class="text-terracotta">*</span>
+                        </label>
+                        <span class="text-xs text-inkMuted">Dica: Use linhas em branco para separar parágrafos e "## " para subtítulos.</span>
+                    </div>
+                    <textarea
+                        id="post-content"
+                        required
+                        rows="10"
+                        placeholder="Escreva aqui o desenvolvimento do seu artigo...&#10;&#10;## Subtítulo Exemplo&#10;Continue desenvolvendo suas ideias com clareza e profundidade."
+                        class="w-full px-4 py-3 rounded-xl bg-paper border border-borderSubtle text-sm text-ink leading-relaxed focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition"
+                    ></textarea>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="pt-4 border-t border-borderSubtle flex items-center justify-end gap-3">
+                    <button type="button" onclick="navigateTo('feed')" class="px-5 py-3 rounded-xl text-sm font-semibold text-inkMuted hover:bg-stone-100 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="submit-post-btn" class="px-6 py-3 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracottaDark transition shadow-sm flex items-center gap-2">
+                        <i class="ph-bold ph-paper-plane-tilt"></i>
+                        <span>Publicar Artigo</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- Rodapé Editorial -->
+    <footer class="border-t border-borderSubtle bg-paperCard mt-16">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-ink text-paper flex items-center justify-center font-serif font-bold text-base">
+                        NC.
+                    </div>
+                    <div>
+                        <span class="font-serif font-bold text-ink text-lg">Núcleo Criativo</span>
+                        <p class="text-xs text-inkMuted">Publicação independente sobre tecnologia, design e cultura digital.</p>
+                    </div>
+                </div>
+                <div class="text-xs text-inkMuted text-center md:text-right">
+                    <p>© 2026 Núcleo Criativo. Todos os direitos reservados.</p>
+                    <p class="mt-1">Desenvolvido com foco em tipografia, clareza e experiência de leitura.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Lógica da Aplicação & Integração Firebase Firestore -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, deleteDoc, updateDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. CONTEÚDO INICIAL PRÉ-CADASTRADO (SEED DATA)
+        // =========================================================================
+        const INITIAL_POSTS = [
+            {
+                title: "A Estética do Software Artesanal: Por que Interfaces Humanas Importam",
+                author: "Helena Vasconcelos",
+                category: "Artigo",
+                date: "10 Dez 2026",
+                createdAt: Date.now() - 1000 * 60 * 60 * 2,
+                likes: 42,
+                image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=1200&q=80",
+                summary: "Em meio à padronização extrema e templates gerados em massa, uma nova geração de designers resgata o cuidado tipográfico, micro-interações e personalidade digital.",
+                content: `Durante a última década, a web passou por um processo intenso de homogeneização. Padrões de usabilidade foram consolidados, bibliotecas de componentes aceleraram o desenvolvimento e, como efeito colateral, milhares de sites passaram a parecer exatamente iguais.\n\n## O Retorno da Intencionalidade\nConstruir software artesanal não significa ignorar a acessibilidade ou a performance. Pelo contrário: trata-se de tratar cada pixel, espaçamento e transição como parte de uma conversa respeitosa com o leitor. Quando escolhemos uma fonte serifada bem desenhada para textos longos, estamos sinalizando que aquela leitura merece calma.\n\n## Pequenos Detalhes, Grande Impacto\nO contraste suave entre o fundo off-white e a tipografia escura reduz a fadiga ocular. Botões que respondem ao toque com feedback imediato criam uma sensação tátil que aproxima o mundo digital dos objetos físicos bem construídos.\n\nNo Núcleo Criativo, acreditamos que a tecnologia atinge seu ápice quando desaparece para dar lugar à clareza das ideias.`
+            },
+            {
+                title: "Guia Prático: Arquitetura CSS Moderna com Tailwind e Variáveis Nativas",
+                author: "Lucas Andrade",
+                category: "Tutorial",
+                date: "08 Dez 2026",
+                createdAt: Date.now() - 1000 * 60 * 60 * 26,
+                likes: 31,
+                image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80",
+                summary: "Aprenda a estruturar sistemas de design escaláveis combinando classes utilitárias com tokens semânticos de cores e tipografia responsiva.",
+                content: `Escrever CSS sustentável em projetos que crescem rapidamente sempre foi um desafio para equipes de front-end. A combinação entre classes utilitárias e tokens semânticos resolve grande parte dessa fricção.\n\n## Definindo Tokens Semânticos\nEm vez de espalhar códigos hexadecimais aleatórios pelo projeto, comece nomeando suas intenções: 'paper' para superfícies de leitura, 'ink' para textos principais e 'terracotta' para chamadas de ação.\n\n## Tipografia Fluida e Responsiva\nUtilize escalas consistentes entre dispositivos móveis e telas widescreen. Títulos devem respirar com margens generosas, enquanto blocos de texto nunca devem ultrapassar 75 caracteres por linha para garantir conforto visual.\n\nExperimente aplicar essa estrutura no seu próximo projeto e observe como a manutenção do código se torna previsível e prazerosa.`
+            },
+            {
+                title: "Computação Ambiental e o Futuro das Interfaces Invisíveis",
+                author: "Marina Costa",
+                category: "Notícia",
+                date: "05 Dez 2026",
+                createdAt: Date.now() - 1000 * 60 * 60 * 72,
+                likes: 27,
+                image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
+                summary: "Novos estudos em interação humano-computador apontam para dispositivos que exigem menos atenção visual e respeitam o foco contínuo no cotidiano.",
+                content: `A economia da atenção está passando por uma transformação silenciosa. Pesquisadores de design de interação e engenharia de hardware estão repensando o papel das telas onipresentes em nossas rotinas.\n\n## Menos Notificações, Mais Contexto\nO conceito de Calm Technology (Tecnologia Calma), originalmente proposto na década de 1990, ganha nova força com sensores de baixo consumo e interfaces baseadas em voz e gestos sutis.\n\nO objetivo não é desconectar as pessoas, mas permitir que a informação apareça apenas na periferia da nossa atenção quando realmente necessária, devolvendo horas preciosas de concentração profunda.`
+            },
+            {
+                title: "5 Hábitos de Curadoria Digital para Manter sua Criatividade Sempre Ativa",
+                author: "Rafael Mendes",
+                category: "Dica",
+                date: "02 Dez 2026",
+                createdAt: Date.now() - 1000 * 60 * 60 * 120,
+                likes: 54,
+                image: "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=80",
+                summary: "Como organizar referências visuais, artigos técnicos e notas de estudo sem cair na armadilha do acúmulo infinito de abas abertas.",
+                content: `Consumir conteúdo sem método gera apenas ruído mental. Para transformar leitura em repertório criativo aplicável, você precisa de um sistema simples de captura e revisão.\n\n## 1. Crie um Caderno de Notas Ativo\nSempre que ler um artigo interessante, escreva três linhas com suas próprias palavras resumindo o aprendizado principal.\n\n## 2. Assine Newsletters e Feeds RSS\nRetome o controle sobre o que você lê. Em vez de depender exclusivamente de algoritmos de redes sociais, escolha fontes editoriais confiáveis e leia em horários definidos.\n\n## 3. Feche as Abas ao Fim do Dia\nSe um link ficou aberto por mais de 48 horas, salve-o em uma lista de leitura semanal ou deixe-o ir. Clareza mental começa com um ambiente digital organizado.`
+            }
+        ];
+
+        // =========================================================================
+        // 2. ESTADO GLOBAL DA APLICAÇÃO
+        // =========================================================================
+        let posts = [];
+        let currentCategory = 'Todos';
+        let searchQuery = '';
+        let activePostId = null;
+        let postIdToDelete = null;
+        let usingFirebase = false;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let postsCollectionRef = null;
+
+        // =========================================================================
+        // 3. INICIALIZAÇÃO DO BANCO DE DADOS (FIRESTORE + FALLBACK)
+        // =========================================================================
+        async function initDatabase() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'nucleo-criativo-blog';
+                    
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    // Autenticação obrigatória antes das queries (Regra 3)
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    currentUser = auth.currentUser;
+                    if (currentUser) {
+                        usingFirebase = true;
+                        // Caminho público estrito (Regra 1)
+                        postsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'blog_posts');
+                        await setupFirestoreListener();
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.warn("Ambiente offline ou sem credenciais Firebase. Usando armazenamento local:", error);
+            }
+
+            // Fallback seguro caso esteja rodando fora do ambiente Firebase
+            setupLocalFallback();
+        }
+
+        async function setupFirestoreListener() {
+            // Verifica se já existem artigos; se estiver vazio, popula com artigos iniciais
+            try {
+                const initialSnap = await getDocs(postsCollectionRef);
+                if (initialSnap.empty) {
+                    for (const seedPost of INITIAL_POSTS) {
+                        await addDoc(postsCollectionRef, seedPost);
+                    }
+                }
+            } catch (err) {
+                console.error("Erro ao verificar coleção inicial:", err);
+            }
+
+            // Listener em tempo real sem queries compostas (Regra 2)
+            onSnapshot(postsCollectionRef, (snapshot) => {
+                const fetchedPosts = [];
+                snapshot.forEach((docSnap) => {
+                    fetchedPosts.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Ordena em memória do mais recente para o mais antigo
+                posts = fetchedPosts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                
+                updateSyncBadge(true);
+                hideLoading();
+                renderCurrentView();
+            }, (error) => {
+                console.error("Erro no listener do Firestore:", error);
+                setupLocalFallback();
+            });
+        }
+
+        function setupLocalFallback() {
+            usingFirebase = false;
+            const saved = sessionStorage.getItem('nucleo_criativo_posts');
+            if (saved) {
+                posts = JSON.parse(saved);
+            } else {
+                posts = INITIAL_POSTS.map((p, idx) => ({ ...p, id: 'local-' + idx }));
+                sessionStorage.setItem('nucleo_criativo_posts', JSON.stringify(posts));
+            }
+            updateSyncBadge(false);
+            hideLoading();
+            renderCurrentView();
+        }
+
+        function updateSyncBadge(isCloud) {
+            const badge = document.getElementById('db-status-badge');
+            if (!badge) return;
+            if (isCloud) {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Banco em Nuvem Ativo`;
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-medium border border-amber-200";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Modo Local Ativo`;
+            }
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-state').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 4. UTILITÁRIOS DE FORMATAÇÃO E UI
+        // =========================================================================
+        function calculateReadTime(text) {
+            const words = (text || '').trim().split(/\s+/).length;
+            const minutes = Math.max(1, Math.ceil(words / 200));
+            return `${minutes} min de leitura`;
+        }
+
+        function formatDatePtBR(dateObj = new Date()) {
+            const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            const month = months[dateObj.getMonth()];
+            const year = dateObj.getFullYear();
+            return `${day} ${month} ${year}`;
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function formatArticleContent(rawText) {
+            const blocks = (rawText || '').split(/\n\s*\n/);
+            return blocks.map(block => {
+                const trimmed = block.trim();
+                if (!trimmed) return '';
+                if (trimmed.startsWith('## ')) {
+                    return `<h3>${escapeHTML(trimmed.replace(/^##\s+/, ''))}</h3>`;
+                }
+                return `<p>${escapeHTML(trimmed).replace(/\n/g, '<br>')}</p>`;
+            }).join('');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-ink text-paper' : 'bg-red-600 text-white';
+            const icon = type === 'success' ? 'ph-check-circle text-emerald-400' : 'ph-warning-circle text-white';
+
+            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-medium animate-fade-up pointer-events-auto border border-white/10`;
+            toast.innerHTML = `<i class="ph-fill ${icon} text-lg"></i><span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // =========================================================================
+        // 5. NAVEGAÇÃO ENTRE VIEWS (FEED, LEITURA, CRIAÇÃO)
+        // =========================================================================
+        window.navigateTo = function(viewName, postId = null) {
+            const viewFeed = document.getElementById('view-feed');
+            const viewArticle = document.getElementById('view-article');
+            const viewCreate = document.getElementById('view-create');
+            const filterBar = document.getElementById('filter-bar');
+            const navFeedBtn = document.getElementById('nav-feed-btn');
+            const navCreateBtn = document.getElementById('nav-create-btn');
+
+            viewFeed.classList.add('hidden');
+            viewArticle.classList.add('hidden');
+            viewCreate.classList.add('hidden');
+
+            if (viewName === 'feed') {
+                activePostId = null;
+                viewFeed.classList.remove('hidden');
+                filterBar.classList.remove('hidden');
+                navFeedBtn.className = "px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-ink text-paper";
+                navCreateBtn.className = "px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-terracotta text-white hover:bg-terracottaDark shadow-xs";
+                renderFeed();
+            } else if (viewName === 'article' && postId) {
+                activePostId = postId;
+                filterBar.classList.add('hidden');
+                viewArticle.classList.remove('hidden');
+                navFeedBtn.className = "px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-ink hover:bg-stone-200/70";
+                renderArticleDetail(postId);
+            } else if (viewName === 'create') {
+                activePostId = null;
+                filterBar.classList.add('hidden');
+                viewCreate.classList.remove('hidden');
+                navFeedBtn.className = "px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-ink hover:bg-stone-200/70";
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        function renderCurrentView() {
+            if (!document.getElementById('view-article').classList.contains('hidden') && activePostId) {
+                renderArticleDetail(activePostId);
+            } else if (!document.getElementById('view-create').classList.contains('hidden')) {
+                // Mantém formulário intacto
+            } else {
+                navigateTo('feed');
+            }
+        }
+
+        // =========================================================================
+        // 6. RENDERIZAÇÃO DO FEED (DESTAQUE + GRADE DE CARDS)
+        // =========================================================================
+        function getFilteredPosts() {
+            return posts.filter(post => {
+                const matchesCategory = currentCategory === 'Todos' || post.category === currentCategory;
+                const q = searchQuery.toLowerCase().trim();
+                const matchesSearch = !q ||
+                    (post.title && post.title.toLowerCase().includes(q)) ||
+                    (post.summary && post.summary.toLowerCase().includes(q)) ||
+                    (post.author && post.author.toLowerCase().includes(q)) ||
+                    (post.content && post.content.toLowerCase().includes(q));
+                return matchesCategory && matchesSearch;
+            });
+        }
+
+        function renderFeed() {
+            const filtered = getFilteredPosts();
+            const featuredContainer = document.getElementById('featured-post-container');
+            const gridContainer = document.getElementById('posts-grid');
+            const emptyState = document.getElementById('empty-state');
+            const resultsCount = document.getElementById('results-count');
+            const gridHeading = document.getElementById('grid-heading');
+
+            resultsCount.textContent = filtered.length === 1
+                ? '1 publicação encontrada'
+                : `${filtered.length} publicações disponíveis`;
+
+            if (filtered.length === 0) {
+                featuredContainer.innerHTML = '';
+                gridContainer.innerHTML = '';
+                gridHeading.parentElement.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Destaque Principal (Primeiro artigo filtrado quando não há busca ativa)
+            const showHero = !searchQuery.trim() && filtered.length > 0;
+            const heroPost = showHero ? filtered[0] : null;
+            const remainingPosts = showHero ? filtered.slice(1) : filtered;
+
+            if (heroPost) {
+                const fallbackImg = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80';
+                featuredContainer.innerHTML = `
+                    <article onclick="navigateTo('article', '${heroPost.id}')" class="group cursor-pointer bg-paperCard rounded-3xl border border-borderSubtle overflow-hidden shadow-xs hover:shadow-xl hover:border-terracotta/40 transition-all duration-300 grid grid-cols-1 lg:grid-cols-12">
+                        <div class="lg:col-span-7 overflow-hidden bg-stone-200 relative min-h-[260px] sm:min-h-[340px]">
+                            <img
+                                src="${escapeHTML(heroPost.image || fallbackImg)}"
+                                onerror="this.onerror=null;this.src='${fallbackImg}';"
+                                alt="${escapeHTML(heroPost.title)}"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                            >
+                            <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-paper/95 text-ink backdrop-blur-xs shadow-xs">
+                                Destaque • ${escapeHTML(heroPost.category)}
+                            </span>
+                        </div>
+                        <div class="lg:col-span-5 p-6 sm:p-9 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-2.5 text-xs text-inkMuted font-medium mb-3">
+                                    <span>${escapeHTML(heroPost.date || 'Recente')}</span>
+                                    <span>•</span>
+                                    <span>${calculateReadTime(heroPost.content)}</span>
+                                </div>
+                                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink leading-tight group-hover:text-terracotta transition-colors mb-4">
+                                    ${escapeHTML(heroPost.title)}
+                                </h2>
+                                <p class="text-inkMuted text-sm sm:text-base leading-relaxed line-clamp-3 mb-6">
+                                    ${escapeHTML(heroPost.summary)}
+                                </p>
+                            </div>
+                            <div class="pt-5 border-t border-borderSubtle flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-full bg-indigoAccent text-white font-serif font-bold text-xs flex items-center justify-center">
+                                        ${escapeHTML((heroPost.author || 'A').charAt(0).toUpperCase())}
+                                    </div>
+                                    <span class="text-xs font-bold text-ink">${escapeHTML(heroPost.author)}</span>
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-terracotta group-hover:translate-x-1 transition-transform">
+                                    Ler artigo <i class="ph-bold ph-arrow-right"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            } else {
+                featuredContainer.innerHTML = '';
+            }
+
+            // Grade de Cards Restantes
+            if (remainingPosts.length > 0) {
+                gridHeading.parentElement.classList.remove('hidden');
+                gridHeading.textContent = searchQuery.trim()
+                    ? `Resultados para "${searchQuery}"`
+                    : (currentCategory === 'Todos' ? 'Mais Publicações' : `Categoria: ${currentCategory}`);
+
+                const fallbackImg = 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=80';
+                gridContainer.innerHTML = remainingPosts.map(post => `
+                    <article onclick="navigateTo('article', '${post.id}')" class="group cursor-pointer bg-paperCard rounded-2xl border border-borderSubtle overflow-hidden shadow-2xs hover:shadow-lg hover:-translate-y-1 hover:border-terracotta/40 transition-all duration-300 flex flex-col justify-between">
+                        <div>
+                            <div class="h-48 overflow-hidden bg-stone-200 relative">
+                                <img
+                                    src="${escapeHTML(post.image || fallbackImg)}"
+                                    onerror="this.onerror=null;this.src='${fallbackImg}';"
+                                    alt="${escapeHTML(post.title)}"
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                >
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-paper/95 text-ink shadow-2xs">
+                                    ${escapeHTML(post.category)}
+                                </span>
+                            </div>
+                            <div class="p-6">
+                                <div class="flex items-center gap-2 text-xs text-inkMuted mb-2.5">
+                                    <span>${escapeHTML(post.date || 'Recente')}</span>
+                                    <span>•</span>
+                                    <span>${calculateReadTime(post.content)}</span>
+                                </div>
+                                <h3 class="font-serif text-xl font-bold text-ink leading-snug group-hover:text-terracotta transition-colors mb-2.5 line-clamp-2">
+                                    ${escapeHTML(post.title)}
+                                </h3>
+                                <p class="text-inkMuted text-sm leading-relaxed line-clamp-3">
+                                    ${escapeHTML(post.summary)}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="px-6 py-4 bg-paper/50 border-t border-borderSubtle flex items-center justify-between">
+                            <span class="text-xs font-semibold text-ink truncate max-w-[140px]">${escapeHTML(post.author)}</span>
+                            <div class="flex items-center gap-3 text-xs font-semibold">
+                                <span class="text-inkMuted flex items-center gap-1">
+                                    <i class="ph-fill ph-heart text-terracotta/80"></i> ${post.likes || 0}
+                                </span>
+                                <span class="text-terracotta group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+                                    Ler <i class="ph-bold ph-arrow-right"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                `).join('');
+            } else {
+                gridHeading.parentElement.classList.add('hidden');
+                gridContainer.innerHTML = '';
+            }
+        }
+
+        // =========================================================================
+        // 7. VISUALIZAÇÃO COMPLETA DO ARTIGO, CURTIDAS E EXCLUSÃO
+        // =========================================================================
+        function renderArticleDetail(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) {
+                navigateTo('feed');
+                return;
+            }
+
+            const fallbackImg = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80';
+            document.getElementById('article-category').textContent = post.category;
+            document.getElementById('article-date').textContent = post.date || 'Recente';
+            document.getElementById('article-read-time').innerHTML = `<i class="ph ph-clock"></i> ${calculateReadTime(post.content)}`;
+            document.getElementById('article-title').textContent = post.title;
+            document.getElementById('article-summary').textContent = post.summary;
+            document.getElementById('article-author').textContent = post.author;
+            document.getElementById('article-author-avatar').textContent = (post.author || 'A').charAt(0).toUpperCase();
+            
+            const imgEl = document.getElementById('article-image');
+            imgEl.src = post.image || fallbackImg;
+            imgEl.onerror = () => { imgEl.src = fallbackImg; };
+
+            document.getElementById('article-content').innerHTML = formatArticleContent(post.content);
+            document.getElementById('article-like-count').textContent = post.likes || 0;
+
+            // Configurar botão de curtir
+            const likeBtn = document.getElementById('article-like-btn');
+            likeBtn.onclick = () => handleLikePost(post);
+
+            // Configurar botão de excluir
+            const deleteBtn = document.getElementById('article-delete-btn');
+            deleteBtn.onclick = () => openDeleteModal(post.id);
+        }
+
+        async function handleLikePost(post) {
+            const newLikes = (post.likes || 0) + 1;
+            document.getElementById('article-like-count').textContent = newLikes;
+
+            try {
+                if (usingFirebase && db && currentUser) {
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'nucleo-criativo-blog';
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'blog_posts', post.id);
+                    await updateDoc(docRef, { likes: newLikes });
+                } else {
+                    post.likes = newLikes;
+                    sessionStorage.setItem('nucleo_criativo_posts', JSON.stringify(posts));
+                }
+                showToast('Você curtiu este artigo!');
+            } catch (err) {
+                console.error("Erro ao curtir:", err);
+            }
+        }
+
+        function openDeleteModal(postId) {
+            postIdToDelete = postId;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            postIdToDelete = null;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('cancel-delete-btn').addEventListener('click', closeDeleteModal);
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (!postIdToDelete) return;
+            const idToRemove = postIdToDelete;
+            closeDeleteModal();
+
+            try {
+                if (usingFirebase && db && currentUser) {
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'nucleo-criativo-blog';
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'blog_posts', idToRemove);
+                    await deleteDoc(docRef);
+                } else {
+                    posts = posts.filter(p => p.id !== idToRemove);
+                    sessionStorage.setItem('nucleo_criativo_posts', JSON.stringify(posts));
+                    renderFeed();
+                }
+                showToast('Publicação excluída com sucesso.');
+                navigateTo('feed');
+            } catch (error) {
+                console.error("Erro ao excluir artigo:", error);
+                showToast('Não foi possível excluir o artigo.', 'error');
+            }
+        });
+
+        window.copyArticleLink = function() {
+            const tempInput = document.createElement('input');
+            tempInput.value = window.location.href;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Link da publicação copiado!');
+        };
+
+        // =========================================================================
+        // 8. FORMULÁRIO DE CRIAÇÃO DE PUBLICAÇÃO
+        // =========================================================================
+        window.setCoverPreset = function(url) {
+            document.getElementById('post-image').value = url;
+            showToast('Capa selecionada!');
+        };
+
+        document.getElementById('create-post-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submit-post-btn');
+            const originalBtnHTML = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span><span>Publicando...</span>`;
+
+            const title = document.getElementById('post-title').value.trim();
+            const author = document.getElementById('post-author').value.trim();
+            const category = document.getElementById('post-category').value;
+            let image = document.getElementById('post-image').value.trim();
+            const summary = document.getElementById('post-summary').value.trim();
+            const content = document.getElementById('post-content').value.trim();
+
+            if (!image) {
+                const defaultCovers = {
+                    'Artigo': 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=1200&q=80',
+                    'Tutorial': 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
+                    'Notícia': 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
+                    'Dica': 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=80'
+                };
+                image = defaultCovers[category] || defaultCovers['Artigo'];
+            }
+
+            const newPost = {
+                title,
+                author,
+                category,
+                image,
+                summary,
+                content,
+                date: formatDatePtBR(new Date()),
+                createdAt: Date.now(),
+                likes: 0
+            };
+
+            try {
+                if (usingFirebase && postsCollectionRef && currentUser) {
+                    await addDoc(postsCollectionRef, newPost);
+                } else {
+                    newPost.id = 'local-' + Date.now();
+                    posts.unshift(newPost);
+                    sessionStorage.setItem('nucleo_criativo_posts', JSON.stringify(posts));
+                }
+
+                document.getElementById('create-post-form').reset();
+                showToast('Artigo publicado com sucesso!');
+                currentCategory = 'Todos';
+                updateCategoryButtonsUI();
+                navigateTo('feed');
+            } catch (error) {
+                console.error("Erro ao salvar publicação:", error);
+                showToast('Erro ao publicar. Tente novamente.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHTML;
+            }
+        });
+
+        // =========================================================================
+        // 9. FILTROS DE CATEGORIA E BUSCA EM TEMPO REAL
+        // =========================================================================
+        function updateCategoryButtonsUI() {
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.category === currentCategory) {
+                    btn.className = "cat-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ink text-paper transition whitespace-nowrap";
+                } else {
+                    btn.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-inkMuted hover:bg-stone-200/70 transition whitespace-nowrap";
+                }
+            });
+        }
+
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentCategory = btn.dataset.category;
+                updateCategoryButtonsUI();
+                renderFeed();
+            });
+        });
+
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            if (searchQuery.trim().length > 0) {
+                clearSearchBtn.classList.remove('hidden');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+            }
+            renderFeed();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            renderFeed();
+        });
+
+        window.resetFilters = function() {
+            currentCategory = 'Todos';
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            updateCategoryButtonsUI();
+            renderFeed();
+        };
+
+        // Inicializa o sistema ao carregar a página
+        window.addEventListener('DOMContentLoaded', initDatabase);
+    </script>
+</body>
+</html>
